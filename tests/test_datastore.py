@@ -204,3 +204,22 @@ def test_find_server_ignores_the_owner(app):
         )
         assert found is not None
         assert found.id == server.id
+
+
+def test_server_stop_request(app):
+    """A stop request is seen by every copy and cleared by the shutdown."""
+    with app.app_context():
+        Sip2RedisDatastore(app).flush()
+        server = Server.create(registration())
+        server.up()
+        running = Server.find_server(server_name=server["server_name"])
+        assert not running.stop_requested
+
+        server.request_stop()
+        assert running.stop_requested
+
+        running.down()
+        assert not server.stop_requested
+        server.request_stop()
+        server.up()
+        assert not server.stop_requested

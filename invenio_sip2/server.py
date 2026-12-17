@@ -21,6 +21,7 @@ import logging
 import selectors
 import signal
 import socket
+import time
 
 from flask import current_app
 
@@ -57,6 +58,7 @@ class SocketServer:
         self.selector = selectors.DefaultSelector()
         self._stopping = False
         self._closed = False
+        self._last_stop_check = 0.0
         self.server = Server.create(
             data={
                 "server_name": self.server_name,
@@ -110,6 +112,7 @@ class SocketServer:
                                 f"message cannot be processed: {ex}", exc_info=True
                             )
                             message.close()
+                self._check_stop_request()
         except OSError as e:
             logger.error(
                 f"SIP2 server closed prematurely ({self.host}, {self.port}: {e}",
@@ -117,6 +120,23 @@ class SocketServer:
             )
         finally:
             self.close()
+
+    def _check_stop_request(self):
+        """Stop the event loop when a stop was requested through the datastore."""
+        now = time.monotonic()
+        if now - self._last_stop_check < SHUTDOWN_POLL_INTERVAL:
+            return
+        self._last_stop_check = now
+        try:
+            if self.server.stop_requested:
+                logger.info(
+                    f"stop requested for SIP2 server ({self.host}, {self.port})"
+                )
+                self._stopping = True
+        except Exception:  # noqa: BLE001 - a datastore outage must not stop the server
+            logger.warning(
+                "cannot check the datastore for a stop request", exc_info=True
+            )
 
     def accept_wrapper(self, sock):
         """Accept connection wrapper."""
