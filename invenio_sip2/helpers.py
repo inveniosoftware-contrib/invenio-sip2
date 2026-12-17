@@ -91,6 +91,5 @@ class MessageTypeVariableField:
         """Find variable field by field id."""
         variable_field = cls.field_id_map.get(field_id)
         if variable_field is None:
-            msg = f"field id '{field_id}' not in [{cls.field_id_map}]"
-            raise UnknownFieldIdMessageError(message=msg)
+            raise UnknownFieldIdMessageError(message=field_id)
         return variable_field

@@ -16,6 +16,8 @@
 
 """Invenio-sip2 actions test."""
 
+import logging
+
 import pytest
 
 from invenio_sip2.api import Message
@@ -55,3 +57,12 @@ def test_messages_api(app, patron_information_message):
     # test unknown message field
     with pytest.raises(UnknownFieldIdMessageError):
         message.get_field_values("message_type")
+
+
+def test_messages_api_unknown_field(app, caplog, patron_information_message):
+    """An unknown field is skipped with a warning, and the other fields are kept."""
+    request = patron_information_message.replace("|AY", "|ZZvendor|AY")
+    with caplog.at_level(logging.WARNING, logger="invenio-sip2"):
+        message = Message(request=request)
+    assert message.get_field_values("patron_id") == ["patron_identifier"]
+    assert "unknown field id 'ZZ' skipped in a 63 message" in caplog.text

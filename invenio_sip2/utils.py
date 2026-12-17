@@ -23,6 +23,7 @@ from dateutil import parser
 from flask import current_app
 from pycountry import languages
 
+from invenio_sip2.helpers import MessageTypeVariableField
 from invenio_sip2.models import (
     SelfcheckCirculationStatus,
     SelfcheckLanguage,
@@ -125,15 +126,28 @@ def mask_sensitive_data(message_str):
 
     SIP2 request messages embed passwords (fields "AC", "AD" and "CO") in
     clear text. This replaces their value so logs and error reports never
-    expose them.
+    expose them. A "|" typed in a password splits it: the parts that follow
+    it without a known field id are masked too.
 
     :param message_str: raw SIP2 string message
     :returns: message with the value of sensitive fields replaced by "****"
     """
     parts = message_str.split("|")
+    in_password = False
     for index, part in enumerate(parts):
-        if part[:2] in SENSITIVE_FIELD_IDS and len(part) > 2:
-            parts[index] = f"{part[:2]}****"
+        field_id = part[:2]
+        if field_id in SENSITIVE_FIELD_IDS:
+            in_password = True
+            if len(part) > 2:
+                parts[index] = f"{field_id}****"
+        elif (
+            in_password
+            and part
+            and field_id not in MessageTypeVariableField.field_id_map
+        ):
+            parts[index] = "****"
+        else:
+            in_password = False
     return "|".join(parts)
 
 
