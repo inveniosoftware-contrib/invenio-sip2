@@ -26,7 +26,6 @@ dependencies = [
     "pycountry>=19.7.15",
     "python-dateutil",
     "Flask>=2.2.0",
-    "poethepoet",
 ]
 
 [dependency-groups]
@@ -35,6 +34,7 @@ dev = [
     "mock>=4.0.0",
     "ruff>=0.12.3",
     "pip-audit",
+    "poethepoet",
 ]
 
 [project.entry-points."invenio_base.apps"]
@@ -130,6 +130,15 @@ requires = ["setuptools"]
 
 [tool.setuptools.packages.find]
 where = ["."]
+include = ["invenio_sip2*"]
+
+[tool.setuptools.package-data]
+invenio_sip2 = [
+    "templates/**/*.html",
+    "translations/*.pot",
+    "translations/**/*.po",
+    "translations/**/*.mo",
+]
 
 [tool.uv]
 package = true
