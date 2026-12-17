@@ -131,7 +131,7 @@ class Message:
         try:
             language = SelfcheckLanguage(self.language).name
             return languages.get(name=language).alpha_2
-        except (ValueError, AttributeError):
+        except ValueError, AttributeError:
             # return default language
             return current_app.config.get("SIP2_DEFAULT_LANGUAGE")
 
