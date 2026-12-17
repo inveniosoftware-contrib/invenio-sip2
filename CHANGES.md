@@ -1,5 +1,7 @@
 # Changes
 
+<!-- version list -->
+
 ## Version 2.0.0 (released 2026-12-17)
 
 Major change:
