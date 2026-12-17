@@ -36,7 +36,7 @@ class UnknownFieldIdMessageError(Exception):
     def __init__(self, message=None, **kwargs):
         """Initialize exception."""
         self.description = f"Unknown field id message '{message}'"
-        super().__init__(**kwargs)
+        super().__init__(self.description, **kwargs)
 
 
 class CommandNotFound(Exception):

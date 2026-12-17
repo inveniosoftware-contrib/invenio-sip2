@@ -41,5 +41,7 @@ def test_message_type_variable_field():
 
     assert MessageTypeVariableField.find_by_field_id("AA")
 
-    with pytest.raises(UnknownFieldIdMessageError):
-        MessageTypeVariableField.find_by_field_id("dummy_field")
+    with pytest.raises(
+        UnknownFieldIdMessageError, match="Unknown field id message 'ZZ'"
+    ):
+        MessageTypeVariableField.find_by_field_id("ZZ")

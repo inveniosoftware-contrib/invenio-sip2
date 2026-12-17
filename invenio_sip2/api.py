@@ -21,9 +21,10 @@ from functools import wraps
 from flask import current_app
 from pycountry import languages
 
-from invenio_sip2.errors import CommandNotFound
+from invenio_sip2.errors import CommandNotFound, UnknownFieldIdMessageError
 from invenio_sip2.helpers import MessageTypeFixedField, MessageTypeVariableField
 from invenio_sip2.models import SelfcheckLanguage
+from invenio_sip2.proxies import current_logger as logger
 from invenio_sip2.proxies import current_sip2 as acs_system
 from invenio_sip2.utils import generate_checksum
 
@@ -176,9 +177,15 @@ class Message:
         for part in filter(None, txt.split("|")):
             field_id = part[:2]
             field_value = part[2:]
-            field = MessageTypeVariableField.find_by_field_id(field_id)
-            if field is not None:
-                self.variable_fields.append(FieldMessage(field, field_value))
+            try:
+                field = MessageTypeVariableField.find_by_field_id(field_id)
+            except UnknownFieldIdMessageError:
+                # a vendor field or a "|" typed in a value must not fail the request
+                logger.warning(
+                    f"unknown field id {field_id!r} skipped in a {self.command} message"
+                )
+                continue
+            self.variable_fields.append(FieldMessage(field, field_value))
 
     def get_fixed_field_by_name(self, field_name):
         """Get the FixedFieldMessage object by field name."""

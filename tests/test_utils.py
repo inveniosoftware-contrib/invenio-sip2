@@ -110,3 +110,12 @@ def test_mask_sensitive_data():
 
     # message without variable fields is returned unchanged
     assert mask_sensitive_data("9900402.00AY2AZFCA3") == "9900402.00AY2AZFCA3"
+
+
+def test_mask_sensitive_data_with_separator_in_password(app):
+    """A password split by a typed "|" is masked up to the next known field."""
+    request = "6300120260720    051335          AO|AA123456|ADsec|ret|AY3AZCC19"
+    assert (
+        mask_sensitive_data(request)
+        == "6300120260720    051335          AO|AA123456|AD****|****|AY3AZCC19"
+    )
