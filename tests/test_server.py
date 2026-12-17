@@ -30,7 +30,7 @@ def test_set_selector_events_mask_invalid_mode():
     listener.selector = MagicMock()
     listener.sock = MagicMock()
     with pytest.raises(ValueError, match="Invalid events mask mode"):
-        listener._set_selector_events_mask("invalid")  # noqa: SLF001
+        listener._set_selector_events_mask("invalid")
 
 
 @pytest.mark.skip(reason="Remove this when github actions problem is fixed")

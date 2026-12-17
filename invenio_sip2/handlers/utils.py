@@ -18,7 +18,6 @@
 
 from functools import wraps
 
-import six
 from werkzeug.utils import import_string
 
 
@@ -28,7 +27,7 @@ def make_api_handler(func, with_data=True):
     :param func: Callable or an import path to a callable
     :param with_data: Is data passed to function ?
     """
-    if isinstance(func, six.string_types):
+    if isinstance(func, str):
         func = import_string(func)
 
     @wraps(func)
