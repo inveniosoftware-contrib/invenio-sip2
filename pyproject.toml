@@ -5,7 +5,7 @@ description = "Invenio module that add a SIP2 communication for library self-che
 readme = "README.md"
 authors = [{name = "Laurent Dubois", email = "laurent.dubois@uclouvain.be"}]
 license = "AGPL-3.0-or-later"
-requires-python = ">=3.12, <3.15"
+requires-python = ">=3.14, <3.15"
 classifiers = [
     "Environment :: Web Environment",
     "Intended Audience :: Developers",
@@ -13,8 +13,6 @@ classifiers = [
     "Programming Language :: Python",
     "Topic :: Internet :: WWW/HTTP :: Dynamic Content",
     "Topic :: Software Development :: Libraries :: Python Modules",
-    "Programming Language :: Python :: 3.12",
-    "Programming Language :: Python :: 3.13",
     "Programming Language :: Python :: 3.14",
     "Development Status :: 5 - Production/Stable",
 ]

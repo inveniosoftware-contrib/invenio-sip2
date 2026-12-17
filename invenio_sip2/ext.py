@@ -244,7 +244,7 @@ class _SIP2:
             action = self.actions[msg.command]
             logger.debug("[_SIP2] execute action: %s", action)
             return action.execute(msg, **kwargs)
-        except (KeyError, AttributeError):
+        except KeyError, AttributeError:
             logger.exception("[_SIP2] failed to execute action for message: %s", msg)
 
 

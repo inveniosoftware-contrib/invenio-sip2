@@ -59,7 +59,7 @@ def parse_circulation_date(date):
                 date = date.replace(tzinfo=pytz.utc)
             return date.strftime(date_format)
         return date_string_to_utc(date).strftime(date_format)
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         logger.warning(f"parse circulation date error for: [{date}]")
         return date or ""
 
