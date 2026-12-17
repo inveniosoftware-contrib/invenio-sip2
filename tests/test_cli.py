@@ -88,35 +88,45 @@ def test_stop_server_without_pid_spares_the_current_process(app):
         assert not Server.find_server(server_name="no_pid").is_running
 
 
-def test_stop_server_on_another_host_requires_remote_shutdown(app):
-    """A registration from a different container cannot be stopped here."""
+def test_stop_server_on_another_host(app):
+    """A server in another container stops on request."""
     with app.app_context():
         Sip2RedisDatastore(app).flush()
-        server = Server.create(
-            registration(
-                server_name="remote", hostname="another-container", process_id=DEAD_PID
-            )
-        )
-        server.up()
+        Server.create(
+            registration(server_name="remote", hostname="other", process_id=DEAD_PID)
+        ).up()
 
-    result = app.test_cli_runner().invoke(stop_server, ["remote"])
+    def remote_server_stops(_):
+        Server.find_server(server_name="remote").down()
+
+    with patch("invenio_sip2.cli.time.sleep", side_effect=remote_server_stops):
+        result = app.test_cli_runner().invoke(stop_server, ["remote"])
     assert result.exit_code == 0
-    assert "different host" in result.output
+    assert "'remote' stopped" in result.output
     with app.app_context():
-        server = Server.find_server(server_name="remote")
-        assert server is not None
-        assert server.is_running
+        assert not Server.find_server(server_name="remote").is_running
+
+
+def test_stop_server_on_a_gone_host(app):
+    """A registration whose container is gone is marked down after the wait."""
+    with app.app_context():
+        Sip2RedisDatastore(app).flush()
+        Server.create(
+            registration(server_name="remote", hostname="gone", process_id=DEAD_PID)
+        ).up()
+
+    result = app.test_cli_runner().invoke(stop_server, ["remote", "--timeout", "0"])
+    assert result.exit_code == 0
+    assert "may be gone, marking it as down" in result.output
+    with app.app_context():
+        assert not Server.find_server(server_name="remote").is_running
 
 
 def test_stop_marks_missing_pid_as_down(app):
     """A stale pid is treated as already gone, not as something to signal."""
     with app.app_context():
         Sip2RedisDatastore(app).flush()
-        server = Server.create(
-            registration(
-                server_name="gone", process_id=DEAD_PID, hostname="cerisier.local"
-            )
-        )
+        server = Server.create(registration(server_name="gone", process_id=DEAD_PID))
         server.up()
 
     result = app.test_cli_runner().invoke(stop_server, ["gone"])
@@ -171,7 +181,7 @@ def test_stop_denies_access_to_foreign_process(app):
             return None
 
     with patch("invenio_sip2.cli.psutil.Process", return_value=FakeProcess()):
-        result = app.test_cli_runner().invoke(stop_server, ["denied"])
+        result = app.test_cli_runner().invoke(stop_server, ["denied", "--timeout", "0"])
 
     assert result.exit_code == 1
     assert "not allowed to signal pid 4242" in result.output

@@ -18,6 +18,7 @@
 
 import os
 import socket
+import time
 
 import click
 import psutil
@@ -26,6 +27,8 @@ from psutil import AccessDenied, NoSuchProcess, TimeoutExpired
 
 from invenio_sip2.records import Server
 from invenio_sip2.server import SocketServer
+
+STOP_POLL_INTERVAL = 0.5
 
 
 @click.group()
@@ -95,24 +98,19 @@ def start_socket_server(name, host, port, remote, force):
 def stop_server(name, delete, timeout):
     """Stop sip2 server by unique name.
 
-    Signals the process holding the registration and waits for it to
-    deregister itself. This command only works on the same server or
-    container.
+    Asks the server to stop through the datastore, from any host sharing it,
+    and waits for it to deregister itself. On the server's own host, a server
+    that does not stop in time is signalled.
     """
     server = Server.find_server(server_name=name)
     if not server:
         click.secho(f"no server named '{name}' is registered", fg="yellow")
         return
 
+    hostname = server.get("hostname")
+    remote = hostname and hostname != socket.gethostname()
     if not server.is_running:
         click.echo("server already stopped")
-    elif (hostname := server.get("hostname")) and hostname != socket.gethostname():
-        click.secho(
-            f"'{name}' is registered on a different host ({hostname}); this "
-            "process cannot signal it from here. Run the stop command inside "
-            "the container or host that owns the SIP2 server.",
-            fg="yellow",
-        )
     elif not (process_id := server.get("process_id")):
         # Nothing identifies the owner, and `psutil.Process(None)` is this very
         # process: signalling it would make the command kill itself.
@@ -121,7 +119,7 @@ def stop_server(name, delete, timeout):
             fg="yellow",
         )
         server.down()
-    elif not server.is_alive:
+    elif not remote and not server.is_alive:
         # The registration outlived its process; there is nothing to signal
         # and the recorded pid must not be touched, it now belongs to
         # something else entirely.
@@ -133,7 +131,22 @@ def stop_server(name, delete, timeout):
         )
         server.down()
     else:
-        _terminate(server, name, process_id, timeout)
+        click.echo(f"stop {name} (pid:{process_id} on {hostname})")
+        server.request_stop()
+        deadline = time.monotonic() + timeout
+        while server.stop_requested and time.monotonic() < deadline:
+            time.sleep(STOP_POLL_INTERVAL)
+        if not server.stop_requested:
+            click.echo(f"'{name}' stopped")
+        elif remote:
+            click.secho(
+                f"'{name}' did not stop within {timeout}s; its host {hostname} "
+                "may be gone, marking it as down",
+                fg="red",
+            )
+            server.down()
+        else:
+            _terminate(server, name, process_id, timeout)
 
     if delete:
         server.delete()
@@ -144,7 +157,7 @@ def _terminate(server, name, process_id, timeout):
     """Signal the process holding a server registration and wait for it."""
     try:
         process = psutil.Process(process_id)
-        click.echo(f"stop {name} (pid:{process_id})")
+        click.echo(f"'{name}' did not stop on request; signalling pid {process_id}")
         process.terminate()
         process.wait(timeout=timeout)
     except NoSuchProcess:

@@ -199,6 +199,7 @@ class Server(Sip2RecordMetadata):
         self["stopped_at"] = datetime.now(UTC).isoformat()
         with contextlib.suppress(KeyError):
             del self["process_id"]
+        self.pop("stop_requested", None)
         self.update(self)
         # clear all clients
         self.clear_all_clients()
@@ -209,7 +210,22 @@ class Server(Sip2RecordMetadata):
         self["started_at"] = datetime.now(UTC).isoformat()
         with contextlib.suppress(KeyError):
             del self["stopped_at"]
+        self.pop("stop_requested", None)
         self.update(self)
+
+    def request_stop(self):
+        """Ask the process running this server to shut down.
+
+        Works from any host sharing the datastore, unlike a signal.
+        """
+        self["stop_requested"] = datetime.now(UTC).isoformat()
+        self.update(self)
+
+    @property
+    def stop_requested(self):
+        """Check the datastore for a pending stop request."""
+        server = self.get_record_by_id(self.id)
+        return bool(server and "stop_requested" in server)
 
     def clear_all_clients(self):
         """Clear all clients."""
