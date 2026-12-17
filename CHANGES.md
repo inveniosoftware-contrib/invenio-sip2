@@ -1,5 +1,16 @@
 # Changes
 
+## Version 2.0.0 (released 2026-12-17)
+
+Major change:
+
+* Requires Python 3.14.
+
+Minor changes:
+
+* Upgrades dependencies.
+* Skip unknown SIP2 fields instead of stopping the server.
+
 ## Version 1.0.1 (released 2026-09-07)
 
 Minor changes:
