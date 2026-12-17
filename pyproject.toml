@@ -59,6 +59,53 @@ run_tests = {cmd = "./run-tests.sh", help = "Runs all tests"}
 tests = {cmd = "pytest", help = "pytest"}
 tests_debug = {cmd = "pytest -s -vv --no-cov", help = "pytest -s -vv --no-cov"}
 
+# Release management. python-semantic-release runs in an isolated uvx environment:
+# its dependency tree (which caps click) has no reason to constrain ours.
+[tool.poe.tasks.version]
+cmd = "uvx --from python-semantic-release@latest semantic-release version --print"
+help = "Print the next version number without making changes"
+
+[tool.poe.tasks.release]
+cmd = "uvx --from python-semantic-release@latest semantic-release version --no-push --no-tag --no-commit"
+help = "Bump the version, the lock file and the changelog locally (does not commit, tag or push)"
+
+[tool.semantic_release]
+version_toml = ["pyproject.toml:project.version"]
+version_variables = ["invenio_sip2/version.py:__version__"]
+tag_format = "v{version}"
+commit_message = "chore(release): v{version}"
+build_command = """
+    uv lock --upgrade-package invenio-sip2
+    git add uv.lock
+"""
+
+[tool.semantic_release.commit_author]
+env = "GIT_COMMIT_AUTHOR"
+default = "github-actions[bot] <github-actions[bot]@users.noreply.github.com>"
+
+[tool.semantic_release.commit_parser_options]
+allowed_tags = ["feat", "fix", "docs", "style", "refactor", "perf", "test", "build", "ci", "chore"]
+minor_tags = ["feat"]
+patch_tags = ["fix", "perf", "chore", "docs", "style", "refactor", "test", "build", "ci"]
+
+[tool.semantic_release.changelog]
+exclude_commit_patterns = [
+    "chore\\(release\\):.*",
+]
+mode = "update"
+
+[tool.semantic_release.changelog.default_templates]
+changelog_file = "CHANGES.md"
+
+[tool.semantic_release.branches.master]
+match = "master"
+prerelease = false
+
+# Changelog links must point to this repository, also when semantic-release
+# runs in a clone whose `origin` is a fork.
+[tool.semantic_release.remote]
+url = "https://github.com/inveniosoftware-contrib/invenio-sip2.git"
+
 [tool.pytest.ini_options]
 addopts = "--color=yes --cov=invenio_sip2 --cov-report=term-missing"
 testpaths = ["tests", "invenio_sip2"]
